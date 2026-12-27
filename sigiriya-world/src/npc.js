@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {getTerrainHeight,isBlocked} from './terrain.js';
 import {villageResidents} from './villageLayout.js';
+import {NPC_DIALOGUES} from './dialogues.js';
 
 // Metre-scale stylized, original character designs. +Z is forward.
 const VILLAGERS=[
@@ -219,8 +220,13 @@ function makePerson(data,index){
   ball(head,skin,s*.097,.108,-.004,.012,.029,.019,0,s*.35,0);
   if(female)ball(head,gold,s*.103,.078,-.002,.007,.009,.007);
  }
+ // Keep the original sculpted lips, but place the lower lip and mouth opening
+ // in separate joints so batching does not remove the animated controls.
  tube(head,lip,[[-.026,.062,.091],[-.009,.066,.1],[0,.064,.101],[.009,.066,.1],[.026,.062,.091]],.0042);
- tube(head,lip,[[-.024,.06,.091],[0,.054,.099],[.024,.06,.091]],.0052);
+ const mouthOpening=pivot(head,0,.058,.098);
+ ball(mouthOpening,material(0x351d18,.88),0,0,0,.023,.003,.004);
+ const lowerLip=pivot(head,0,.06,.091);
+ tube(lowerLip,lip,[[-.024,0,0],[0,-.006,.008],[.024,0,0]],.0052);
  // hair grows from the skull surface, so the hairline stays clean
  mesh(head,hairGeo(female,elder),hair,0,.11,.004);
  if(female){
@@ -296,7 +302,7 @@ function makePerson(data,index){
  const skirt=makeSkirt(hips,clothMat(data.cloth,data.accent,female),skirtLength,female);
  // elders stoop slightly
  chest.rotation.x=elder?.13:0;
- return {root,hips,chest,head,arms,elbows,legs,knees,skirt};
+ return {root,hips,chest,head,arms,elbows,legs,knees,skirt,mouthOpening,lowerLip};
 }
 const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 function safe(x,z){return !isBlocked(x,z,.65)}
@@ -308,17 +314,18 @@ export function createNPCSystem(scene){
   if(!safe(start.x,start.z))start=route.find(p=>safe(p.x,p.z))||start;
   rig.root.position.set(start.x,getTerrainHeight(start.x,start.z),start.z);
   scene.add(rig.root);
-  return {...data,model:rig.root,rig,route,target:1,direction:1,routeIndex:data.village?route.length-1:0,nextIndex:null,phase:i*1.7,pause:i*.4,talkTime:0,talkTarget:null,walking:0};
+  const dialogue=NPC_DIALOGUES[data.name];
+  return {...data,line:dialogue?.text||data.line,model:rig.root,rig,route,target:1,direction:1,routeIndex:data.village?route.length-1:0,nextIndex:null,phase:i*1.7,pause:i*.4,talkTime:0,talkTarget:null,walking:0,speaking:false,mouthOpen:0,speechPhase:0};
  });
  function talk(n,position){
   if(!n)return;
-  n.talkTime=8;n.talkTarget=position.clone();n.pause=Math.max(n.pause,.8);
+  n.talkTime=12;n.talkTarget=position.clone();n.pause=Math.max(n.pause,.8);
  }
  function update(dt,hour=8.5){
   for(const n of npcs){
    let moving=false;const p=n.model.position;
    n.talkTime=Math.max(0,n.talkTime-dt);
-   if(n.talkTime>0&&n.talkTarget){
+   if((n.talkTime>0||n.speaking)&&n.talkTarget){
     const dx=n.talkTarget.x-p.x,dz=n.talkTarget.z-p.z;
     if(Math.hypot(dx,dz)>.01)n.model.rotation.y+=angleDiff(n.model.rotation.y,Math.atan2(dx,dz))*Math.min(1,dt*5);
    }else if(n.village){
@@ -358,8 +365,18 @@ export function createNPCSystem(scene){
    const a=n.walking,t=n.phase,r=n.rig;
    r.hips.position.y=.86+Math.abs(Math.sin(t))*.025*a;
    r.chest.rotation.z=Math.sin(t)*.035*a;
-   r.head.rotation.y=n.talkTime>0?0:Math.sin(t*.23)*.09;
+   r.head.rotation.y=(n.talkTime>0||n.speaking)?0:Math.sin(t*.23)*.09;
    r.head.rotation.x=Math.sin(t*.6)*.025;
+   // quests.js sets speaking=true only when that NPC's audio actually plays.
+   // This is approximate speaking motion, not phoneme-based lip sync.
+   n.speechPhase+=dt*16;
+   const desired=n.speaking&&n.model.visible
+    ? .12+.88*Math.abs(Math.sin(n.speechPhase)*Math.sin(n.speechPhase*.43+.8))
+    : 0;
+   n.mouthOpen=lerp(n.mouthOpen,desired,1-Math.exp(-dt*18));
+   r.mouthOpening.scale.y=1+n.mouthOpen*2.1;
+   r.mouthOpening.position.y=.058-n.mouthOpen*.0025;
+   r.lowerLip.position.y=.06-n.mouthOpen*.007;
    for(let i=0;i<2;i++){
     const swing=Math.sin(t+i*Math.PI);
     r.legs[i].rotation.x=swing*.41*a;

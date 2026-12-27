@@ -35,7 +35,7 @@ createGateway(scene);createPalace(scene);
 const player=createPlayer(camera,renderer,controls,scene),npcSystem=createNPCSystem(scene);
 const quests=createQuestSystem(scene,player,npcSystem);
 const skySystem=createDayNightSystem(scene,{sun,ambient,hemisphere,fill,renderer});
-const version=document.querySelector('#hud span');if(version)version.textContent='Version 2.6 | Third-Person Explorer';
+const version=document.querySelector('#hud span');if(version)version.textContent='Version 2.7 | Sinhala Voices';
 const viewButton=document.createElement('button');
 viewButton.textContent='Village View';
 Object.assign(viewButton.style,{position:'absolute',left:'28px',top:'142px',zIndex:'90',padding:'9px 15px',border:'1px solid #d9c39488',borderRadius:'7px',color:'#fff',background:'#192820d9',cursor:'pointer'});
