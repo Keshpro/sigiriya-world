@@ -61,6 +61,8 @@ export function createPlayer(
 
     const savedTarget = new THREE.Vector3();
 
+    // EXPLORE BUTTON
+
     const button =
         document.createElement('button');
 
@@ -92,6 +94,8 @@ export function createPlayer(
 
     document.body.appendChild(button);
 
+    // CROSSHAIR
+
     const crosshair =
         document.createElement('div');
 
@@ -109,7 +113,7 @@ export function createPlayer(
 
         transform: 'translate(-50%, -50%)',
 
-        background: '#fff',
+        background: '#ffffff',
 
         borderRadius: '50%',
 
@@ -144,7 +148,7 @@ export function createPlayer(
 
             hud.textContent =
 
-                `${mode === 'third' ? 'Third Person' : 'First Person'} | WASD: Move | Shift: Run | V: Camera | ESC: Exit`;
+                `${mode === 'third' ? 'Third Person' : 'First Person'} | WASD: Move | Shift: Run | V: Camera | E: Interact | ESC: Exit`;
 
         }
     }
@@ -155,6 +159,10 @@ export function createPlayer(
 
     });
 
+    // START EXPLORATION
+
+    let hasSpawned = false;
+
     pointer.addEventListener('lock', () => {
 
         savedPosition.copy(camera.position);
@@ -163,39 +171,44 @@ export function createPlayer(
 
         orbitControls.enabled = false;
 
-        // Spawn at the royal garden entrance
+        if (!hasSpawned) {
 
-        position.set(
+            position.set(
 
-            -425,
+                -425,
 
-            getTerrainHeight(-425, 0),
+                getTerrainHeight(-425, 0),
 
-            0
+                0
 
-        );
+            );
+
+            hasSpawned = true;
+        }
 
         character.model.position.copy(position);
 
-        character.model.rotation.y = Math.PI / 2;
+        character.model.rotation.y =
+
+            Math.PI / 2;
 
         camera.position.set(
 
-            -430,
+            position.x - 5,
 
             position.y + 1.6,
 
-            0
+            position.z
 
         );
 
         camera.lookAt(
 
-            0,
+            position.x + 10,
 
             position.y + 1.6,
 
-            0
+            position.z
 
         );
 
@@ -204,12 +217,17 @@ export function createPlayer(
         button.style.display = 'none';
 
         updateHUD();
+
     });
+
+    // EXIT EXPLORATION
 
     pointer.addEventListener('unlock', () => {
 
         Object.keys(keys).forEach(
+
             key => keys[key] = false
+
         );
 
         character.model.visible = false;
@@ -235,21 +253,27 @@ export function createPlayer(
         }
     });
 
+    // KEYBOARD
+
     document.addEventListener('keydown', event => {
 
         if (!pointer.isLocked) return;
 
         keys[event.code] = true;
 
-        if (event.code === 'KeyV' && !event.repeat) {
+        if (
 
-            mode =
+            event.code === 'KeyV' &&
 
-                mode === 'third'
+            !event.repeat
 
-                    ? 'first'
+        ) {
 
-                    : 'third';
+            mode = mode === 'third'
+
+                ? 'first'
+
+                : 'third';
 
             updateHUD();
         }
@@ -264,10 +288,14 @@ export function createPlayer(
     window.addEventListener('blur', () => {
 
         Object.keys(keys).forEach(
+
             key => keys[key] = false
+
         );
 
     });
+
+    // PLAYER MOVEMENT
 
     function update(delta) {
 
@@ -294,7 +322,9 @@ export function createPlayer(
         forward.normalize();
 
         right.crossVectors(
+
             forward, up
+
         ).normalize();
 
         movement.set(0, 0, 0);
@@ -321,7 +351,9 @@ export function createPlayer(
 
                     movement.x * speed * delta,
 
-                    -900, 900
+                    -900,
+
+                    900
 
                 );
 
@@ -333,13 +365,40 @@ export function createPlayer(
 
                     movement.z * speed * delta,
 
-                    -900, 900
+                    -900,
+
+                    900
 
                 );
 
-            // Axis-based collision
+            function canMove(x, z) {
 
-            if (!isBlocked(nextX, position.z)) {
+                if (isBlocked(x, z)) {
+
+                    return false;
+
+                }
+
+                const nextHeight =
+
+                    getTerrainHeight(x, z);
+
+                return Math.abs(
+
+                    nextHeight -
+
+                    getTerrainHeight(
+
+                        position.x,
+
+                        position.z
+
+                    )
+
+                ) < 1;
+            }
+
+            if (canMove(nextX, position.z)) {
 
                 moving ||= nextX !== position.x;
 
@@ -347,7 +406,7 @@ export function createPlayer(
 
             }
 
-            if (!isBlocked(position.x, nextZ)) {
+            if (canMove(position.x, nextZ)) {
 
                 moving ||= nextZ !== position.z;
 
@@ -363,14 +422,23 @@ export function createPlayer(
 
             );
 
-            const current =
-                character.model.rotation.y;
-
             const difference = Math.atan2(
 
-                Math.sin(desired - current),
+                Math.sin(
 
-                Math.cos(desired - current)
+                    desired -
+
+                    character.model.rotation.y
+
+                ),
+
+                Math.cos(
+
+                    desired -
+
+                    character.model.rotation.y
+
+                )
 
             );
 
@@ -381,13 +449,15 @@ export function createPlayer(
                 Math.min(delta * 12, 1);
         }
 
-        position.y = getTerrainHeight(
+        position.y =
 
-            position.x,
+            getTerrainHeight(
 
-            position.z
+                position.x,
 
-        );
+                position.z
+
+            );
 
         character.model.position.copy(
             position
@@ -402,6 +472,8 @@ export function createPlayer(
             running
 
         );
+
+        // CAMERA
 
         if (mode === 'first') {
 
@@ -447,7 +519,9 @@ export function createPlayer(
 
         update,
 
-        isActive: () => pointer.isLocked
+        isActive: () => pointer.isLocked,
+
+        getPosition: () => position.clone()
 
     };
 }
