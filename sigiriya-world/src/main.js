@@ -8,26 +8,32 @@ import { createEnvironment } from './environment.js';
 
 import { createGardens } from './gardens.js';
 
+import { createBoulderGardens } from './boulders.js';
+
 import { createPlayer } from './player.js';
 
 import { createNPCSystem } from './npc.js';
 
 import './style.css';
 
+// ==========================================
 // SCENE
+// ==========================================
 
 const scene = new THREE.Scene();
 
 scene.background =
     new THREE.Color(0x9fc8e5);
 
-scene.fog = new THREE.Fog(
-    0x9fc8e5, 500, 2000
-);
+scene.fog =
+    new THREE.Fog(0x9fc8e5, 500, 2000);
 
+// ==========================================
 // CAMERA
+// ==========================================
 
 const camera =
+
     new THREE.PerspectiveCamera(
 
         60,
@@ -44,11 +50,16 @@ camera.position.set(
     -520, 300, 350
 );
 
+// ==========================================
 // RENDERER
+// ==========================================
 
 const renderer =
+
     new THREE.WebGLRenderer({
+
         antialias: true
+
     });
 
 renderer.setSize(
@@ -79,7 +90,9 @@ document.body.appendChild(
     renderer.domElement
 );
 
-// CONTROLS
+// ==========================================
+// ORBIT CONTROLS
+// ==========================================
 
 const controls = new OrbitControls(
 
@@ -104,12 +117,16 @@ controls.maxPolarAngle =
 
 controls.update();
 
+// ==========================================
 // LIGHTING
+// ==========================================
 
 scene.add(
 
     new THREE.AmbientLight(
+
         0xffffff, 0.8
+
     )
 
 );
@@ -117,21 +134,33 @@ scene.add(
 scene.add(
 
     new THREE.HemisphereLight(
-        0xb7dcff, 0x52613b, 1.5
+
+        0xb7dcff,
+
+        0x52613b,
+
+        1.5
+
     )
 
 );
 
 const sun = new THREE.DirectionalLight(
+
     0xffeed2, 3
+
 );
 
 sun.position.set(
+
     -100, 350, 150
+
 );
 
 sun.target.position.set(
+
     -180, 0, 0
+
 );
 
 scene.add(sun.target);
@@ -139,7 +168,9 @@ scene.add(sun.target);
 sun.castShadow = true;
 
 sun.shadow.mapSize.set(
+
     2048, 2048
+
 );
 
 sun.shadow.camera.left = -350;
@@ -158,11 +189,15 @@ sun.shadow.normalBias = 0.3;
 
 scene.add(sun);
 
+// ==========================================
 // ENVIRONMENT
+// ==========================================
 
 createEnvironment(scene);
 
-// ROCK
+// ==========================================
+// SIGIRIYA ROCK
+// ==========================================
 
 const segments = 256;
 
@@ -179,12 +214,19 @@ const uvs = [];
 const profile = [
 
     [0.00, 1.20],
+
     [0.08, 1.10],
+
     [0.20, 0.96],
+
     [0.40, 0.91],
+
     [0.65, 0.87],
+
     [0.85, 0.77],
+
     [0.95, 0.73],
+
     [1.00, 0.70]
 
 ];
@@ -215,6 +257,8 @@ function getRadius(t) {
 
     return 0.70;
 }
+
+// Rock geometry
 
 for (let y = 0; y <= layers; y++) {
 
@@ -259,28 +303,27 @@ for (let y = 0; y <= layers; y++) {
             + Math.cos(t * 3) * 5;
 
         positions.push(
-
-            x, t * 180, z
-
+            x,
+            t * 180,
+            z
         );
 
         uvs.push(
-
-            i / segments, t
-
+            i / segments,
+            t
         );
 
-        const grain =
+        const grain = Math.sin(
 
-            Math.sin(angle * 55 + t * 120)
+            angle * 55 + t * 120
 
-            * 0.035;
+        ) * 0.035;
 
-        const stain =
+        const stain = Math.sin(
 
-            Math.sin(angle * 12 + t * 14)
+            angle * 12 + t * 14
 
-            * 0.065;
+        ) * 0.065;
 
         const base =
             0.38 + grain + stain;
@@ -297,11 +340,14 @@ for (let y = 0; y <= layers; y++) {
     }
 }
 
+// Rock triangles
+
 for (let y = 0; y < layers; y++) {
 
     for (let i = 0; i < segments; i++) {
 
         const a =
+
             y * (segments + 1) + i;
 
         const b = a + 1;
@@ -317,10 +363,9 @@ for (let y = 0; y < layers; y++) {
     }
 }
 
-// Summit
+// Summit geometry
 
-const center =
-    positions.length / 3;
+const center = positions.length / 3;
 
 positions.push(
 
@@ -336,7 +381,9 @@ colors.push(
     0.44, 0.38, 0.30
 );
 
-uvs.push(0.5, 0.5);
+uvs.push(
+    0.5, 0.5
+);
 
 const topStart =
     layers * (segments + 1);
@@ -354,9 +401,12 @@ for (let i = 0; i < segments; i++) {
     );
 }
 
-// ROCK TEXTURE
+// ==========================================
+// PROCEDURAL ROCK TEXTURE
+// ==========================================
 
 const canvas =
+
     document.createElement('canvas');
 
 canvas.width = 512;
@@ -397,7 +447,6 @@ for (let y = 0; y < 512; y++) {
         pixels.data[index + 2] = value;
 
         pixels.data[index + 3] = 255;
-
     }
 }
 
@@ -414,9 +463,13 @@ rockTexture.wrapS =
 rockTexture.wrapT =
     THREE.RepeatWrapping;
 
-rockTexture.repeat.set(6, 4);
+rockTexture.repeat.set(
+    6, 4
+);
 
-// GEOMETRY AND MATERIAL
+// ==========================================
+// BUFFER GEOMETRY
+// ==========================================
 
 const geometry =
     new THREE.BufferGeometry();
@@ -426,7 +479,9 @@ geometry.setAttribute(
     'position',
 
     new THREE.Float32BufferAttribute(
+
         positions, 3
+
     )
 
 );
@@ -436,7 +491,9 @@ geometry.setAttribute(
     'color',
 
     new THREE.Float32BufferAttribute(
+
         colors, 3
+
     )
 
 );
@@ -446,7 +503,9 @@ geometry.setAttribute(
     'uv',
 
     new THREE.Float32BufferAttribute(
+
         uvs, 2
+
     )
 
 );
@@ -470,11 +529,13 @@ const material =
 
     });
 
-const rock =
-    new THREE.Mesh(
-        geometry,
-        material
-    );
+const rock = new THREE.Mesh(
+
+    geometry,
+
+    material
+
+);
 
 rock.name = 'Sigiriya Rock';
 
@@ -484,48 +545,64 @@ rock.receiveShadow = true;
 
 scene.add(rock);
 
-// ROYAL GARDENS
+// ==========================================
+// ROYAL WATER GARDENS
+// ==========================================
 
 const gardens =
     createGardens(scene);
 
+// ==========================================
+// BOULDER GARDENS
+// ==========================================
+
+const boulderGardens =
+    createBoulderGardens(scene);
+
+// ==========================================
 // PLAYER
+// ==========================================
 
-const player =
-    createPlayer(
+const player = createPlayer(
 
-        camera,
+    camera,
 
-        renderer,
+    renderer,
 
-        controls,
+    controls,
 
-        scene
+    scene
 
-    );
+);
 
-// NPCS
+// ==========================================
+// NPC SYSTEM
+// ==========================================
 
 const npcSystem =
     createNPCSystem(scene);
 
-// HUD
+// ==========================================
+// VERSION HUD
+// ==========================================
 
 const versionLabel =
+
     document.querySelector('#hud span');
 
 if (versionLabel) {
 
     versionLabel.textContent =
 
-        'Version 0.6 | Royal Gardens';
+        'Version 0.7 | Boulder Gardens';
 
 }
 
+// ==========================================
 // GAME LOOP
+// ==========================================
 
-let previousTime =
-    performance.now();
+let previousTime = performance.now();
 
 function animate() {
 
@@ -559,14 +636,19 @@ function animate() {
     }
 
     renderer.render(
+
         scene,
+
         camera
+
     );
 }
 
 animate();
 
-// RESPONSIVE
+// ==========================================
+// WINDOW RESIZE
+// ==========================================
 
 window.addEventListener('resize', () => {
 
