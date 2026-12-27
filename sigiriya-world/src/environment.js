@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getTerrainHeight, isGardenArea } from './terrain.js';
+import {isVillageArea} from './villageLayout.js';
 
 // Counts can be reduced on slower computers.
 const TREE_COUNT = 1800;
@@ -155,6 +156,7 @@ export function createEnvironment(scene) {
         const variation = (Math.sin(x*.027 + Math.sin(z*.011)*3) * Math.cos(z*.031) + 1)/2;
         color.copy(grass).lerp(darkGrass, variation*.65);
         if (isGardenArea(x,z)) color.lerp(drySoil,.72);
+        if (isVillageArea(x,z)) color.lerp(drySoil,.48);
         terrainColors.push(color.r,color.g,color.b);
     }
     terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors,3));
@@ -202,7 +204,7 @@ export function createEnvironment(scene) {
         mesh.setMatrixAt(index,dummy.matrix);
     }
     function clearOfSite(x,z,pad=12) {
-        return Math.hypot(x,z)>160 && !isGardenArea(x,z,pad);
+        return Math.hypot(x,z)>160 && !isGardenArea(x,z,pad) && !isVillageArea(x,z,pad);
     }
     for(let i=0;i<TREE_COUNT;i++){
         let x,z;

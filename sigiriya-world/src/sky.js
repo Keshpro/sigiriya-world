@@ -203,5 +203,5 @@ export function createDayNightSystem(scene,{sun,ambient,hemisphere,fill,renderer
         clock.remove();scene.remove(sky,stars,moon,moonTarget);
         sky.geometry.dispose();sky.material.dispose();stars.geometry.dispose();stars.material.dispose();
     }
-    return {update,dispose};
+    return {update,dispose,getHour:()=>hour};
 }

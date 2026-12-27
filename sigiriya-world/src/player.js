@@ -1,527 +1,119 @@
-
 import * as THREE from 'three';
-
-import { PointerLockControls } from
-    'three/addons/controls/PointerLockControls.js';
-
-import { createCharacter } from './character.js';
-
-import {
-
-    getTerrainHeight,
-
-    isBlocked
-
-} from './terrain.js';
-
-export function createPlayer(
-    camera,
-    renderer,
-    orbitControls,
-    scene
-) {
-
-    const pointer = new PointerLockControls(
-
-        camera,
-
-        renderer.domElement
-
-    );
-
-    pointer.minPolarAngle = 0.4;
-
-    pointer.maxPolarAngle = 1.7;
-
-    const character = createCharacter();
-
-    scene.add(character.model);
-
-    character.model.visible = false;
-
-    const keys = {};
-
-    let mode = 'third';
-
-    const position = new THREE.Vector3();
-
-    const forward = new THREE.Vector3();
-
-    const right = new THREE.Vector3();
-
-    const direction = new THREE.Vector3();
-
-    const movement = new THREE.Vector3();
-
-    const target = new THREE.Vector3();
-
-    const up = new THREE.Vector3(0, 1, 0);
-
-    const savedPosition = new THREE.Vector3();
-
-    const savedTarget = new THREE.Vector3();
-
-    // EXPLORE BUTTON
-
-    const button =
-        document.createElement('button');
-
-    button.textContent = 'Explore World';
-
-    Object.assign(button.style, {
-
-        position: 'absolute',
-
-        right: '30px',
-
-        top: '30px',
-
-        padding: '14px 22px',
-
-        background: '#18251cdd',
-
-        color: '#ffffff',
-
-        border: '1px solid #ffffff44',
-
-        borderRadius: '8px',
-
-        cursor: 'pointer',
-
-        zIndex: '100'
-
-    });
-
-    document.body.appendChild(button);
-
-    // CROSSHAIR
-
-    const crosshair =
-        document.createElement('div');
-
-    Object.assign(crosshair.style, {
-
-        position: 'absolute',
-
-        top: '50%',
-
-        left: '50%',
-
-        width: '5px',
-
-        height: '5px',
-
-        transform: 'translate(-50%, -50%)',
-
-        background: '#ffffff',
-
-        borderRadius: '50%',
-
-        display: 'none',
-
-        pointerEvents: 'none',
-
-        zIndex: '100'
-
-    });
-
-    document.body.appendChild(crosshair);
-
-    const hud =
-        document.getElementById('controls');
-
-    function updateHUD() {
-
-        character.model.visible =
-
-            pointer.isLocked && mode === 'third';
-
-        crosshair.style.display =
-
-            pointer.isLocked && mode === 'first'
-
-                ? 'block'
-
-                : 'none';
-
-        if (hud) {
-
-            hud.textContent =
-
-                `${mode === 'third' ? 'Third Person' : 'First Person'} | WASD: Move | Shift: Run | V: Camera | E: Interact | ESC: Exit`;
-
-        }
-    }
-
-    button.addEventListener('click', () => {
-
-        pointer.lock();
-
-    });
-
-    // START EXPLORATION
-
-    let hasSpawned = false;
-
-    pointer.addEventListener('lock', () => {
-
-        savedPosition.copy(camera.position);
-
-        savedTarget.copy(orbitControls.target);
-
-        orbitControls.enabled = false;
-
-        if (!hasSpawned) {
-
-            position.set(
-
-                -425,
-
-                getTerrainHeight(-425, 0),
-
-                0
-
-            );
-
-            hasSpawned = true;
-        }
-
-        character.model.position.copy(position);
-
-        character.model.rotation.y =
-
-            Math.PI / 2;
-
-        camera.position.set(
-
-            position.x - 5,
-
-            position.y + 1.6,
-
-            position.z
-
-        );
-
-        camera.lookAt(
-
-            position.x + 10,
-
-            position.y + 1.6,
-
-            position.z
-
-        );
-
-        mode = 'third';
-
-        button.style.display = 'none';
-
-        updateHUD();
-
-    });
-
-    // EXIT EXPLORATION
-
-    pointer.addEventListener('unlock', () => {
-
-        Object.keys(keys).forEach(
-
-            key => keys[key] = false
-
-        );
-
-        character.model.visible = false;
-
-        crosshair.style.display = 'none';
-
-        button.style.display = 'block';
-
-        camera.position.copy(savedPosition);
-
-        orbitControls.target.copy(savedTarget);
-
-        orbitControls.enabled = true;
-
-        orbitControls.update();
-
-        if (hud) {
-
-            hud.textContent =
-
-                'Left Click: Rotate | Right Click: Pan | Scroll: Zoom';
-
-        }
-    });
-
-    // KEYBOARD
-
-    document.addEventListener('keydown', event => {
-
-        if (!pointer.isLocked) return;
-
-        keys[event.code] = true;
-
-        if (
-
-            event.code === 'KeyV' &&
-
-            !event.repeat
-
-        ) {
-
-            mode = mode === 'third'
-
-                ? 'first'
-
-                : 'third';
-
-            updateHUD();
-        }
-    });
-
-    document.addEventListener('keyup', event => {
-
-        keys[event.code] = false;
-
-    });
-
-    window.addEventListener('blur', () => {
-
-        Object.keys(keys).forEach(
-
-            key => keys[key] = false
-
-        );
-
-    });
-
-    // PLAYER MOVEMENT
-
-    function update(delta) {
-
-        if (!pointer.isLocked) return;
-
-        delta = Math.min(delta, 0.05);
-
-        const running = Boolean(
-
-            keys.ShiftLeft ||
-
-            keys.ShiftRight
-
-        );
-
-        const speed = running ? 8 : 3.5;
-
-        camera.getWorldDirection(direction);
-
-        forward.copy(direction);
-
-        forward.y = 0;
-
-        forward.normalize();
-
-        right.crossVectors(
-
-            forward, up
-
-        ).normalize();
-
-        movement.set(0, 0, 0);
-
-        if (keys.KeyW) movement.add(forward);
-
-        if (keys.KeyS) movement.sub(forward);
-
-        if (keys.KeyA) movement.sub(right);
-
-        if (keys.KeyD) movement.add(right);
-
-        let moving = false;
-
-        if (movement.lengthSq() > 0) {
-
-            movement.normalize();
-
-            const nextX =
-
-                THREE.MathUtils.clamp(
-
-                    position.x +
-
-                    movement.x * speed * delta,
-
-                    -900,
-
-                    900
-
-                );
-
-            const nextZ =
-
-                THREE.MathUtils.clamp(
-
-                    position.z +
-
-                    movement.z * speed * delta,
-
-                    -900,
-
-                    900
-
-                );
-
-            function canMove(x, z) {
-
-                if (isBlocked(x, z)) {
-
-                    return false;
-
-                }
-
-                const nextHeight =
-
-                    getTerrainHeight(x, z);
-
-                return Math.abs(
-
-                    nextHeight -
-
-                    getTerrainHeight(
-
-                        position.x,
-
-                        position.z
-
-                    )
-
-                ) < 1;
-            }
-
-            if (canMove(nextX, position.z)) {
-
-                moving ||= nextX !== position.x;
-
-                position.x = nextX;
-
-            }
-
-            if (canMove(position.x, nextZ)) {
-
-                moving ||= nextZ !== position.z;
-
-                position.z = nextZ;
-
-            }
-
-            const desired = Math.atan2(
-
-                movement.x,
-
-                movement.z
-
-            );
-
-            const difference = Math.atan2(
-
-                Math.sin(
-
-                    desired -
-
-                    character.model.rotation.y
-
-                ),
-
-                Math.cos(
-
-                    desired -
-
-                    character.model.rotation.y
-
-                )
-
-            );
-
-            character.model.rotation.y +=
-
-                difference *
-
-                Math.min(delta * 12, 1);
-        }
-
-        position.y =
-
-            getTerrainHeight(
-
-                position.x,
-
-                position.z
-
-            );
-
-        character.model.position.copy(
-            position
-        );
-
-        character.animate(
-
-            delta,
-
-            moving,
-
-            running
-
-        );
-
-        // CAMERA
-
-        if (mode === 'first') {
-
-            camera.position.copy(position);
-
-            camera.position.y += 1.67;
-
-        } else {
-
-            target.copy(position);
-
-            target.y += 1.5;
-
-            camera.position.copy(target);
-
-            camera.position.addScaledVector(
-
-                direction,
-
-                -4.5
-
-            );
-
-            camera.position.y += 0.3;
-
-            camera.position.y = Math.max(
-
-                camera.position.y,
-
-                getTerrainHeight(
-
-                    camera.position.x,
-
-                    camera.position.z
-
-                ) + 0.25
-
-            );
-        }
-    }
-
-    return {
-
-        update,
-
-        isActive: () => pointer.isLocked,
-
-        getPosition: () => position.clone()
-
-    };
+import {getTerrainHeight,isBlocked} from './terrain.js';
+import {createPlayerCharacter} from './playerCharacter.js';
+import {WALK_SPEED,RUN_SPEED,moveOnTerrain,stepJump,inputDirection} from './playerMotion.js';
+
+const SPAWN={x:-420,z:0,yaw:Math.PI/2};
+const surface={height:getTerrainHeight,blocked:isBlocked};
+const clamp=THREE.MathUtils.clamp;
+const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+
+export function createPlayer(camera,renderer,controls,scene){
+ const rig=createPlayerCharacter(),model=rig.model;
+ scene.add(model);model.visible=false;
+ let active=false,yaw=SPAWN.yaw,pitch=.28,zoom=5.5,cameraDistance=zoom;
+ let velocityX=0,velocityZ=0,jumpOffset=0,jumpVelocity=0,grounded=true,jumpRequested=false,drag=null;
+ const keys=new Set(),position=new THREE.Vector3();
+ const look=new THREE.Vector3(),wanted=new THREE.Vector3(),cameraOffset=new THREE.Vector3();
+ const savedCamera=new THREE.Vector3(),savedTarget=new THREE.Vector3();
+ let savedNear=camera.near;
+ const canvas=renderer.domElement;
+ // Reuse the existing Explore World button if present, regardless of its old ID.
+ let button=[...document.querySelectorAll('button')].find(e=>/explore world/i.test(e.textContent.trim()));
+ if(!button){
+  button=document.createElement('button');button.textContent='Explore World';
+  Object.assign(button.style,{position:'absolute',top:'24px',right:'28px',zIndex:'100',padding:'12px 19px',borderRadius:'7px',border:'1px solid #d7c09788',background:'#172921e8',color:'white',cursor:'pointer'});
+  document.body.appendChild(button);
+ }
+ const oldHint=[...document.querySelectorAll('body *')].find(e=>e.childElementCount===0&&/Left Click:\s*Rotate/i.test(e.textContent));
+ const oldHintDisplay=oldHint?.style.display??'';
+ const hint=document.createElement('div');hint.textContent='WASD: Move  |  Shift: Run  |  Space: Jump  |  Drag: Camera  |  Scroll: Zoom  |  E: Interact  |  R: Respawn  |  Esc: Exit';
+ Object.assign(hint.style,{display:'none',position:'absolute',bottom:'24px',left:'50%',transform:'translateX(-50%)',padding:'10px 16px',maxWidth:'90vw',width:'max-content',textAlign:'center',font:'12px Arial,sans-serif',color:'white',background:'#18231de8',borderRadius:'7px',zIndex:'95',pointerEvents:'none'});
+ document.body.appendChild(hint);
+ function reset(){
+  position.set(SPAWN.x,getTerrainHeight(SPAWN.x,SPAWN.z),SPAWN.z);model.position.copy(position);
+  model.rotation.y=yaw=SPAWN.yaw;pitch=.28;velocityX=velocityZ=jumpOffset=jumpVelocity=0;grounded=true;jumpRequested=false;
+ }
+ reset();
+ function clearInput(){keys.clear();jumpRequested=false;drag=null;}
+ function updateCamera(dt,instant=false){
+  look.copy(position);look.y+=1.38;
+  cameraOffset.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+  // Shorten camera boom when approximate world collision volumes or high ground are encountered.
+  let allowed=zoom;
+  for(let d=.8;d<zoom;d+=.22){
+   wanted.copy(look).addScaledVector(cameraOffset,d);
+   const h=getTerrainHeight(wanted.x,wanted.z);
+   if(wanted.y<h+.32||isBlocked(wanted.x,wanted.z,.14)){allowed=Math.max(.72,d-.23);break;}
+  }
+  if(instant||allowed<cameraDistance)cameraDistance=allowed;
+  else cameraDistance=THREE.MathUtils.lerp(cameraDistance,allowed,1-Math.exp(-dt*8));
+  wanted.copy(look).addScaledVector(cameraOffset,cameraDistance);
+  camera.position.copy(wanted);camera.lookAt(look);
+ }
+ function enter(){
+  if(active)return;
+  savedCamera.copy(camera.position);savedTarget.copy(controls.target);savedNear=camera.near;
+  controls.enabled=false;active=true;clearInput();model.visible=true;
+  button.textContent='Exit Explore';hint.style.display='block';if(oldHint)oldHint.style.display='none';
+  canvas.style.cursor='grab';camera.near=.07;camera.updateProjectionMatrix();updateCamera(0,true);
+ }
+ function exit(){
+  if(!active)return;
+  active=false;clearInput();velocityX=velocityZ=0;model.visible=false;
+  controls.enabled=true;camera.position.copy(savedCamera);controls.target.copy(savedTarget);camera.near=savedNear;camera.updateProjectionMatrix();controls.update();
+  button.textContent='Explore World';hint.style.display='none';if(oldHint)oldHint.style.display=oldHintDisplay;
+  canvas.style.cursor='';
+ }
+ button.addEventListener('click',()=>active?exit():enter());
+ function typing(event){return event.target instanceof HTMLElement&&(event.target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))}
+ const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']);
+ addEventListener('keydown',event=>{
+  if(!active||typing(event)||event.metaKey||event.ctrlKey||event.altKey)return;
+  if(event.code==='Escape'){event.preventDefault();exit();return;}
+  if(event.code==='KeyR'&&!event.repeat){event.preventDefault();reset();updateCamera(0,true);return;}
+  if(movementKeys.has(event.code)){
+   event.preventDefault();keys.add(event.code);if(event.code==='Space'&&!event.repeat)jumpRequested=true;
+  }
+ });
+ addEventListener('keyup',event=>keys.delete(event.code));
+ addEventListener('blur',clearInput);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
+ canvas.addEventListener('pointerdown',e=>{
+  if(!active||e.button!==0&&e.button!==2)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!active||!drag||drag.id!==e.pointerId)return;
+  yaw-=(e.clientX-drag.x)*.005;pitch=clamp(pitch+(e.clientY-drag.y)*.005,-.10,1.02);
+  drag.x=e.clientX;drag.y=e.clientY;
+ });
+ function endDrag(e){if(drag?.id===e.pointerId){drag=null;if(active)canvas.style.cursor='grab';}}
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,endDrag);
+ canvas.addEventListener('contextmenu',e=>{if(active)e.preventDefault()});
+ canvas.addEventListener('wheel',e=>{if(active){e.preventDefault();zoom=clamp(zoom+e.deltaY*.009,2.8,9)}},{passive:false});
+ function update(dt){
+  if(!active)return;dt=clamp(dt,0,.05);
+  const held=(...codes)=>codes.some(c=>keys.has(c));
+  const forward=Number(held('KeyW','ArrowUp'))-Number(held('KeyS','ArrowDown'));
+  const side=Number(held('KeyD','ArrowRight'))-Number(held('KeyA','ArrowLeft'));
+  const direction=inputDirection(yaw,forward,side),running=held('ShiftLeft','ShiftRight');
+  const speed=running?RUN_SPEED:WALK_SPEED;
+  const smoothing=1-Math.exp(-dt*(forward||side?13:18));
+  velocityX=THREE.MathUtils.lerp(velocityX,direction.x*speed,smoothing);
+  velocityZ=THREE.MathUtils.lerp(velocityZ,direction.z*speed,smoothing);
+  const previousX=position.x,previousZ=position.z;
+  const move=moveOnTerrain(position.x,position.z,velocityX*dt,velocityZ*dt,surface);
+  const jump=stepJump(jumpOffset,jumpVelocity,dt,jumpRequested&&grounded);
+  jumpRequested=false;jumpOffset=jump.offset;jumpVelocity=jump.velocity;grounded=jump.grounded;
+  position.set(move.x,move.ground+jumpOffset,move.z);model.position.copy(position);
+  const actualSpeed=dt>0?move.distance/dt:0;
+  if(move.distance>.0001){
+   const angle=Math.atan2(move.x-previousX,move.z-previousZ);
+   model.rotation.y+=angleDiff(model.rotation.y,angle)*(1-Math.exp(-dt*14));
+  }
+  rig.animate({dt,speed:actualSpeed,running,grounded,verticalVelocity:jumpVelocity});
+  updateCamera(dt);
+ }
+ return {model,update,isActive:()=>active,getPosition:()=>position,enter,exit,reset};
 }

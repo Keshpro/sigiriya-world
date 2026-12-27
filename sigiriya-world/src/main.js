@@ -10,6 +10,7 @@ import {createPlayer} from './player.js';
 import {createNPCSystem} from './npc.js';
 import {createQuestSystem} from './quests.js';
 import {createDayNightSystem} from './sky.js';
+import {createVillage} from './village.js';
 import './style.css';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9cbe0);scene.fog=new THREE.Fog(0xa9cbe0,650,2200);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,3000);
@@ -26,7 +27,7 @@ scene.add(ambient,hemisphere);
 const sun=new THREE.DirectionalLight(0xffe0ac,3.5);sun.position.set(-250,350,200);sun.target.position.set(-100,80,0);scene.add(sun.target);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-350,right:350,top:350,bottom:-350,near:1,far:1200});sun.shadow.normalBias=.2;sun.shadow.bias=-.0001;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb4d8ff,.45);fill.position.set(200,120,-180);scene.add(fill);
-createEnvironment(scene);createSigiriyaRock(scene);
+createEnvironment(scene);createSigiriyaRock(scene);createVillage(scene);
 const gardens=createGardens(scene);
 const boulders=createBoulderGardens(scene);
 boulders.model.traverse(o=>{if(o.isMesh&&o.material?.vertexColors)o.material.color.setHex(0x8f7964)});
@@ -34,8 +35,20 @@ createGateway(scene);createPalace(scene);
 const player=createPlayer(camera,renderer,controls,scene),npcSystem=createNPCSystem(scene);
 const quests=createQuestSystem(scene,player,npcSystem);
 const skySystem=createDayNightSystem(scene,{sun,ambient,hemisphere,fill,renderer});
-const version=document.querySelector('#hud span');if(version)version.textContent='Version 2.3 | Day & Night';
+const version=document.querySelector('#hud span');if(version)version.textContent='Version 2.6 | Third-Person Explorer';
+const viewButton=document.createElement('button');
+viewButton.textContent='Village View';
+Object.assign(viewButton.style,{position:'absolute',left:'28px',top:'142px',zIndex:'90',padding:'9px 15px',border:'1px solid #d9c39488',borderRadius:'7px',color:'#fff',background:'#192820d9',cursor:'pointer'});
+document.body.appendChild(viewButton);
+let villageView=false;
+viewButton.onclick=()=>{
+ if(player.isActive())return;
+ villageView=!villageView;
+ if(villageView){camera.position.set(-650,82,125);controls.target.set(-545,1,0);}
+ else{camera.position.set(-520,280,350);controls.target.set(-120,75,0);}
+ controls.update();viewButton.textContent=villageView?'Sigiriya View':'Village View';
+};
 let previous=performance.now();
-function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-previous)/1000,.05);previous=now;gardens.update(dt);npcSystem.update(dt);if(player.isActive())player.update(dt);else controls.update();quests.update(dt);skySystem.update(dt,camera);renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-previous)/1000,.05);previous=now;gardens.update(dt);if(player.isActive())player.update(dt);else controls.update();const focus=player.isActive()?player.getPosition():controls.target;sun.target.position.set(focus.x<-448?-545:-100,focus.x<-448?0:80,0);skySystem.update(dt,camera);npcSystem.update(dt,skySystem.getHour());quests.update(dt);viewButton.style.display=player.isActive()?"none":"block";renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

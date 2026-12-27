@@ -30,10 +30,17 @@ export function createQuestSystem(scene,player,npcSystem){
   crystal.position.y=1.3;g.add(crystal);g.position.set(m.x,getTerrainHeight(m.x,m.z),m.z);g.visible=false;scene.add(g);return {g,crystal};
  });
  function refresh(){const done=current===missions.length;title.textContent=done?'Journey Completed':missions[current].title;desc.textContent=done?'The forgotten message has been discovered. Continue exploring.':missions[current].description;bar.style.width=`${current/missions.length*100}%`;progress.textContent=`${current} / ${missions.length} missions completed`;markers.forEach((m,i)=>{if(m)m.g.visible=i===current})}
- function interaction(){if(!player.isActive())return null;const pos=player.getPosition(),m=markers[current];if(m&&pos.distanceTo(m.g.position)<=3.5)return 'mission';if(npcSystem.npcs.some(n=>pos.distanceTo(n.model.position)<4))return missions[current]?.type==='npc'?'mission':'npc';return null}
- addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat)return;const kind=interaction();if(!kind)return;if(kind==='npc'){say('Villager','May your journey reveal the wonders of Sigiriya.');return}const m=missions[current];if(!m)return;say(m.type==='npc'?'Villager':'Discovery',m.dialogue);current++;save();refresh()});
+ function interaction(){
+  if(!player.isActive())return null;
+  const pos=player.getPosition(),m=markers[current];
+  if(m&&pos.distanceTo(m.g.position)<=3.5)return {kind:'mission'};
+  let closest=null,distance=4;
+  for(const n of npcSystem.npcs){if(!n.model.visible)continue;const d=pos.distanceTo(n.model.position);if(d<distance){closest=n;distance=d}}
+  return closest?{kind:missions[current]?.type==='npc'?'mission':'npc',npc:closest}:null;
+ }
+ addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat)return;const hit=interaction();if(!hit)return;if(hit.npc)npcSystem.talk(hit.npc,player.getPosition());if(hit.kind==='npc'){say(hit.npc.name+' — '+hit.npc.role,hit.npc.line);return}const m=missions[current];if(!m)return;say(hit.npc?hit.npc.name+' — '+hit.npc.role:'Discovery',m.dialogue);current++;save();refresh()});
  reset.onclick=()=>{if(!player.isActive()&&confirm('Restart all story missions?')){current=0;save();refresh();dialog.style.display='none'}};
  let time=0;
- function update(dt){time+=dt;const m=markers[current];if(m){m.crystal.rotation.y+=dt;m.crystal.position.y=1.3+Math.sin(time*2)*.15}const kind=interaction();prompt.style.display=kind?'block':'none';prompt.textContent=kind==='npc'||missions[current]?.type==='npc'?'[ E ] Speak':'[ E ] Investigate';reset.style.display=player.isActive()?'none':'block'}
+ function update(dt){time+=dt;const m=markers[current];if(m){m.crystal.rotation.y+=dt;m.crystal.position.y=1.3+Math.sin(time*2)*.15}const hit=interaction();prompt.style.display=hit?'block':'none';prompt.textContent=hit?.npc?'[ E ] Speak to '+hit.npc.name+' — '+hit.npc.role:'[ E ] Investigate';reset.style.display=player.isActive()?'none':'block'}
  refresh();return {update};
 }
