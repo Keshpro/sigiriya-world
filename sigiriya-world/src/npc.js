@@ -3,38 +3,13 @@ import * as THREE from 'three';
 
 import { createCharacter } from './character.js';
 
-// ==========================================
-// TERRAIN HEIGHT
-// ==========================================
+import {
 
-function getTerrainHeight(x, z) {
+    getTerrainHeight,
 
-    const distance = Math.sqrt(
-        x * x + z * z
-    );
+    isBlocked
 
-    const hills =
-
-        Math.sin(x * 0.008) *
-        Math.cos(z * 0.006) * 12 +
-
-        Math.sin(
-            x * 0.025 + z * 0.015
-        ) * 4 +
-
-        Math.cos(z * 0.04) * 1.5;
-
-    return hills *
-        THREE.MathUtils.smoothstep(
-            distance,
-            130,
-            250
-        );
-}
-
-// ==========================================
-// NPC MANAGER
-// ==========================================
+} from './terrain.js';
 
 export function createNPCSystem(scene) {
 
@@ -58,42 +33,20 @@ export function createNPCSystem(scene) {
 
     ];
 
-    // ======================================
-    // RANDOM DESTINATION
-    // ======================================
-
     function chooseDestination(npc) {
 
-        const currentAngle = Math.atan2(
-            npc.model.position.z,
-            npc.model.position.x
-        );
+        // NPCs walk between locations on the main avenue
 
-        const angle =
+        const x = -425 + Math.random() * 280;
 
-            currentAngle +
-
-            (Math.random() - 0.5) * 0.35;
-
-        const radius =
-            135 + Math.random() * 45;
+        const z = (Math.random() - 0.5) * 10;
 
         npc.destination.set(
-
-            Math.cos(angle) * radius,
-
-            0,
-
-            Math.sin(angle) * radius
-
+            x, 0, z
         );
 
         npc.state = 'walking';
     }
-
-    // ======================================
-    // SPAWN NPC
-    // ======================================
 
     function spawnNPC(index) {
 
@@ -105,22 +58,11 @@ export function createNPCSystem(scene) {
 
         model.name = `NPC_${index + 1}`;
 
-        // Random height
+        model.scale.setScalar(
 
-        const scale =
-            0.90 + Math.random() * 0.15;
+            0.9 + Math.random() * 0.15
 
-        model.scale.setScalar(scale);
-
-        // Different clothing colours
-
-        const clothingColor =
-
-            clothingColors[
-
-                index % clothingColors.length
-
-            ];
+        );
 
         model.traverse(object => {
 
@@ -139,27 +81,26 @@ export function createNPCSystem(scene) {
                     object.material.clone();
 
                 object.material.color.setHex(
-                    clothingColor
+
+                    clothingColors[
+
+                        index % clothingColors.length
+
+                    ]
+
                 );
             }
         });
 
-        // Spawn position
-
-        const angle =
-
-            index / NPC_COUNT *
-
-            Math.PI * 2;
-
-        const radius =
-            135 + Math.random() * 35;
+        // Spawn along the central avenue
 
         const x =
-            Math.cos(angle) * radius;
+
+            -415 + index / NPC_COUNT * 265;
 
         const z =
-            Math.sin(angle) * radius;
+
+            (Math.random() - 0.5) * 10;
 
         model.position.set(
 
@@ -173,35 +114,24 @@ export function createNPCSystem(scene) {
 
         scene.add(model);
 
-        const npc = {
+        npcs.push({
 
             model,
 
             character,
 
-            destination:
-                new THREE.Vector3(),
+            destination: new THREE.Vector3(),
 
-            direction:
-                new THREE.Vector3(),
+            direction: new THREE.Vector3(),
 
-            speed:
-                0.8 + Math.random() * 0.7,
+            state: 'idle',
 
-            state:
-                'idle',
+            speed: 0.8 + Math.random() * 0.7,
 
-            idleTime:
-                Math.random() * 5
+            idleTime: Math.random() * 5
 
-        };
-
-        npcs.push(npc);
+        });
     }
-
-    // ======================================
-    // CREATE ALL NPCS
-    // ======================================
 
     for (let i = 0; i < NPC_COUNT; i++) {
 
@@ -209,174 +139,134 @@ export function createNPCSystem(scene) {
 
     }
 
-    // ======================================
-    // UPDATE INDIVIDUAL NPC
-    // ======================================
-
-    function updateNPC(npc, delta) {
-
-        // Idle behaviour
-
-        if (npc.state === 'idle') {
-
-            npc.idleTime -= delta;
-
-            npc.character.animate(
-                delta,
-                false,
-                false
-            );
-
-            if (npc.idleTime <= 0) {
-
-                chooseDestination(npc);
-
-            }
-
-            return;
-        }
-
-        // Walking direction
-
-        npc.direction.subVectors(
-
-            npc.destination,
-
-            npc.model.position
-
-        );
-
-        npc.direction.y = 0;
-
-        const distance =
-            npc.direction.length();
-
-        // Destination reached
-
-        if (distance < 0.6) {
-
-            npc.state = 'idle';
-
-            npc.idleTime =
-                2 + Math.random() * 8;
-
-            return;
-        }
-
-        npc.direction.normalize();
-
-        const step = Math.min(
-
-            npc.speed * delta,
-
-            distance
-
-        );
-
-        const nextX =
-
-            npc.model.position.x +
-
-            npc.direction.x * step;
-
-        const nextZ =
-
-            npc.model.position.z +
-
-            npc.direction.z * step;
-
-        // Avoid walking into the rock
-
-        const rockDistance = Math.sqrt(
-
-            nextX * nextX +
-
-            nextZ * nextZ
-
-        );
-
-        if (rockDistance < 125) {
-
-            chooseDestination(npc);
-
-            npc.character.animate(
-                delta,
-                false,
-                false
-            );
-
-            return;
-        }
-
-        // Move NPC
-
-        npc.model.position.x = nextX;
-
-        npc.model.position.z = nextZ;
-
-        npc.model.position.y =
-
-            getTerrainHeight(
-                nextX,
-                nextZ
-            );
-
-        // Rotate towards movement direction
-
-        const desiredAngle = Math.atan2(
-
-            npc.direction.x,
-
-            npc.direction.z
-
-        );
-
-        const currentAngle =
-            npc.model.rotation.y;
-
-        const difference = Math.atan2(
-
-            Math.sin(
-                desiredAngle - currentAngle
-            ),
-
-            Math.cos(
-                desiredAngle - currentAngle
-            )
-
-        );
-
-        npc.model.rotation.y +=
-
-            difference *
-
-            Math.min(delta * 6, 1);
-
-        // Play walking animation
-
-        npc.character.animate(
-
-            delta * 0.45,
-
-            true,
-
-            false
-
-        );
-    }
-
-    // ======================================
-    // UPDATE ALL NPCS
-    // ======================================
-
     function update(delta) {
 
         delta = Math.min(delta, 0.05);
 
         for (const npc of npcs) {
 
-            updateNPC(npc, delta);
+            if (npc.state === 'idle') {
 
+                npc.idleTime -= delta;
+
+                npc.character.animate(
+
+                    delta, false, false
+
+                );
+
+                if (npc.idleTime <= 0) {
+
+                    chooseDestination(npc);
+
+                }
+
+                continue;
+            }
+
+            npc.direction.subVectors(
+
+                npc.destination,
+
+                npc.model.position
+
+            );
+
+            npc.direction.y = 0;
+
+            const distance =
+                npc.direction.length();
+
+            if (distance < 0.6) {
+
+                npc.state = 'idle';
+
+                npc.idleTime =
+                    2 + Math.random() * 8;
+
+                continue;
+            }
+
+            npc.direction.normalize();
+
+            const step = Math.min(
+
+                distance,
+
+                npc.speed * delta
+
+            );
+
+            const nextX =
+
+                npc.model.position.x +
+
+                npc.direction.x * step;
+
+            const nextZ =
+
+                npc.model.position.z +
+
+                npc.direction.z * step;
+
+            if (isBlocked(nextX, nextZ)) {
+
+                npc.state = 'idle';
+
+                npc.idleTime = 1;
+
+                continue;
+            }
+
+            npc.model.position.set(
+
+                nextX,
+
+                getTerrainHeight(nextX, nextZ),
+
+                nextZ
+
+            );
+
+            const desired = Math.atan2(
+
+                npc.direction.x,
+
+                npc.direction.z
+
+            );
+
+            const difference = Math.atan2(
+
+                Math.sin(
+
+                    desired - npc.model.rotation.y
+
+                ),
+
+                Math.cos(
+
+                    desired - npc.model.rotation.y
+
+                )
+
+            );
+
+            npc.model.rotation.y +=
+
+                difference *
+
+                Math.min(delta * 6, 1);
+
+            npc.character.animate(
+
+                delta * 0.45,
+
+                true,
+
+                false
+
+            );
         }
     }
 

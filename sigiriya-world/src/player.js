@@ -6,29 +6,13 @@ import { PointerLockControls } from
 
 import { createCharacter } from './character.js';
 
-// Terrain height
+import {
 
-function getTerrainHeight(x, z) {
+    getTerrainHeight,
 
-    const distance =
-        Math.sqrt(x * x + z * z);
+    isBlocked
 
-    const hills =
-
-        Math.sin(x * 0.008) *
-        Math.cos(z * 0.006) * 12 +
-
-        Math.sin(
-            x * 0.025 + z * 0.015
-        ) * 4 +
-
-        Math.cos(z * 0.04) * 1.5;
-
-    return hills *
-        THREE.MathUtils.smoothstep(
-            distance, 130, 250
-        );
-}
+} from './terrain.js';
 
 export function createPlayer(
     camera,
@@ -37,19 +21,17 @@ export function createPlayer(
     scene
 ) {
 
-    // Pointer controls
+    const pointer = new PointerLockControls(
 
-    const pointer =
-        new PointerLockControls(
-            camera,
-            renderer.domElement
-        );
+        camera,
+
+        renderer.domElement
+
+    );
 
     pointer.minPolarAngle = 0.4;
 
     pointer.maxPolarAngle = 1.7;
-
-    // Character
 
     const character = createCharacter();
 
@@ -67,9 +49,9 @@ export function createPlayer(
 
     const right = new THREE.Vector3();
 
-    const movement = new THREE.Vector3();
-
     const direction = new THREE.Vector3();
+
+    const movement = new THREE.Vector3();
 
     const target = new THREE.Vector3();
 
@@ -79,9 +61,8 @@ export function createPlayer(
 
     const savedTarget = new THREE.Vector3();
 
-    // Explore button
-
-    const button = document.createElement('button');
+    const button =
+        document.createElement('button');
 
     button.textContent = 'Explore World';
 
@@ -97,7 +78,7 @@ export function createPlayer(
 
         background: '#18251cdd',
 
-        color: '#fff',
+        color: '#ffffff',
 
         border: '1px solid #ffffff44',
 
@@ -105,15 +86,11 @@ export function createPlayer(
 
         cursor: 'pointer',
 
-        zIndex: '100',
-
-        fontSize: '14px'
+        zIndex: '100'
 
     });
 
     document.body.appendChild(button);
-
-    // Crosshair
 
     const crosshair =
         document.createElement('div');
@@ -126,13 +103,13 @@ export function createPlayer(
 
         left: '50%',
 
-        transform: 'translate(-50%, -50%)',
-
         width: '5px',
 
         height: '5px',
 
-        background: 'white',
+        transform: 'translate(-50%, -50%)',
+
+        background: '#fff',
 
         borderRadius: '50%',
 
@@ -152,6 +129,7 @@ export function createPlayer(
     function updateHUD() {
 
         character.model.visible =
+
             pointer.isLocked && mode === 'third';
 
         crosshair.style.display =
@@ -159,22 +137,17 @@ export function createPlayer(
             pointer.isLocked && mode === 'first'
 
                 ? 'block'
+
                 : 'none';
 
         if (hud) {
 
             hud.textContent =
 
-                mode === 'third'
-
-                ? 'Third Person | WASD: Move | Shift: Run | V: Camera | ESC: Exit'
-
-                : 'First Person | WASD: Move | Shift: Run | V: Camera | ESC: Exit';
+                `${mode === 'third' ? 'Third Person' : 'First Person'} | WASD: Move | Shift: Run | V: Camera | ESC: Exit`;
 
         }
     }
-
-    // Start exploration
 
     button.addEventListener('click', () => {
 
@@ -190,20 +163,40 @@ export function createPlayer(
 
         orbitControls.enabled = false;
 
+        // Spawn at the royal garden entrance
+
         position.set(
-            0, getTerrainHeight(0, 220), 220
+
+            -425,
+
+            getTerrainHeight(-425, 0),
+
+            0
+
         );
 
         character.model.position.copy(position);
 
-        character.model.rotation.y = Math.PI;
+        character.model.rotation.y = Math.PI / 2;
 
         camera.position.set(
-            0, position.y + 1.6, 225
+
+            -430,
+
+            position.y + 1.6,
+
+            0
+
         );
 
         camera.lookAt(
-            0, position.y + 1.6, 0
+
+            0,
+
+            position.y + 1.6,
+
+            0
+
         );
 
         mode = 'third';
@@ -212,8 +205,6 @@ export function createPlayer(
 
         updateHUD();
     });
-
-    // Exit exploration
 
     pointer.addEventListener('unlock', () => {
 
@@ -238,12 +229,11 @@ export function createPlayer(
         if (hud) {
 
             hud.textContent =
+
                 'Left Click: Rotate | Right Click: Pan | Scroll: Zoom';
 
         }
     });
-
-    // Keyboard controls
 
     document.addEventListener('keydown', event => {
 
@@ -254,8 +244,11 @@ export function createPlayer(
         if (event.code === 'KeyV' && !event.repeat) {
 
             mode =
+
                 mode === 'third'
+
                     ? 'first'
+
                     : 'third';
 
             updateHUD();
@@ -276,18 +269,19 @@ export function createPlayer(
 
     });
 
-    // Player update
-
     function update(delta) {
 
         if (!pointer.isLocked) return;
 
         delta = Math.min(delta, 0.05);
 
-        const running =
-            Boolean(
-                keys.ShiftLeft || keys.ShiftRight
-            );
+        const running = Boolean(
+
+            keys.ShiftLeft ||
+
+            keys.ShiftRight
+
+        );
 
         const speed = running ? 8 : 3.5;
 
@@ -313,16 +307,18 @@ export function createPlayer(
 
         if (keys.KeyD) movement.add(right);
 
-        let moving = movement.lengthSq() > 0;
+        let moving = false;
 
-        if (moving) {
+        if (movement.lengthSq() > 0) {
 
             movement.normalize();
 
             const nextX =
+
                 THREE.MathUtils.clamp(
 
                     position.x +
+
                     movement.x * speed * delta,
 
                     -900, 900
@@ -330,52 +326,53 @@ export function createPlayer(
                 );
 
             const nextZ =
+
                 THREE.MathUtils.clamp(
 
                     position.z +
+
                     movement.z * speed * delta,
 
                     -900, 900
 
                 );
 
-            // Basic rock collision
+            // Axis-based collision
 
-            const distance = Math.sqrt(
-                nextX * nextX + nextZ * nextZ
-            );
+            if (!isBlocked(nextX, position.z)) {
 
-            if (distance >= 115) {
+                moving ||= nextX !== position.x;
 
                 position.x = nextX;
 
+            }
+
+            if (!isBlocked(position.x, nextZ)) {
+
+                moving ||= nextZ !== position.z;
+
                 position.z = nextZ;
-
-            } else {
-
-                moving = false;
 
             }
 
-            // Face movement direction
+            const desired = Math.atan2(
 
-            let desiredAngle = Math.atan2(
                 movement.x,
+
                 movement.z
+
             );
 
-            const currentAngle =
+            const current =
                 character.model.rotation.y;
 
-            const difference =
+            const difference = Math.atan2(
 
-                Math.atan2(
+                Math.sin(desired - current),
 
-                    Math.sin(desiredAngle - currentAngle),
+                Math.cos(desired - current)
 
-                    Math.cos(desiredAngle - currentAngle)
-
-                );
+            );
 
             character.model.rotation.y +=
 
@@ -384,11 +381,12 @@ export function createPlayer(
                 Math.min(delta * 12, 1);
         }
 
-        // Terrain following
-
         position.y = getTerrainHeight(
+
             position.x,
+
             position.z
+
         );
 
         character.model.position.copy(
@@ -396,10 +394,14 @@ export function createPlayer(
         );
 
         character.animate(
-            delta, moving, running
-        );
 
-        // Camera system
+            delta,
+
+            moving,
+
+            running
+
+        );
 
         if (mode === 'first') {
 
@@ -416,13 +418,18 @@ export function createPlayer(
             camera.position.copy(target);
 
             camera.position.addScaledVector(
+
                 direction,
+
                 -4.5
+
             );
 
             camera.position.y += 0.3;
 
-            const minimumHeight =
+            camera.position.y = Math.max(
+
+                camera.position.y,
 
                 getTerrainHeight(
 
@@ -430,11 +437,8 @@ export function createPlayer(
 
                     camera.position.z
 
-                ) + 0.25;
+                ) + 0.25
 
-            camera.position.y = Math.max(
-                camera.position.y,
-                minimumHeight
             );
         }
     }

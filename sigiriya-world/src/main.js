@@ -6,15 +6,15 @@ import { OrbitControls } from
 
 import { createEnvironment } from './environment.js';
 
+import { createGardens } from './gardens.js';
+
 import { createPlayer } from './player.js';
 
 import { createNPCSystem } from './npc.js';
 
 import './style.css';
 
-// ==========================================
-// 01. SCENE
-// ==========================================
+// SCENE
 
 const scene = new THREE.Scene();
 
@@ -22,22 +22,17 @@ scene.background =
     new THREE.Color(0x9fc8e5);
 
 scene.fog = new THREE.Fog(
-    0x9fc8e5,
-    500,
-    2000
+    0x9fc8e5, 500, 2000
 );
 
-// ==========================================
-// 02. CAMERA
-// ==========================================
+// CAMERA
 
 const camera =
     new THREE.PerspectiveCamera(
 
         60,
 
-        window.innerWidth /
-        window.innerHeight,
+        window.innerWidth / window.innerHeight,
 
         0.1,
 
@@ -46,18 +41,14 @@ const camera =
     );
 
 camera.position.set(
-    350, 230, 350
+    -520, 300, 350
 );
 
-// ==========================================
-// 03. RENDERER
-// ==========================================
+// RENDERER
 
 const renderer =
     new THREE.WebGLRenderer({
-
         antialias: true
-
     });
 
 renderer.setSize(
@@ -88,9 +79,7 @@ document.body.appendChild(
     renderer.domElement
 );
 
-// ==========================================
-// 04. CAMERA CONTROLS
-// ==========================================
+// CONTROLS
 
 const controls = new OrbitControls(
 
@@ -100,7 +89,7 @@ const controls = new OrbitControls(
 
 );
 
-controls.target.set(0, 90, 0);
+controls.target.set(-160, 65, 0);
 
 controls.enableDamping = true;
 
@@ -115,9 +104,7 @@ controls.maxPolarAngle =
 
 controls.update();
 
-// ==========================================
-// 05. LIGHTING
-// ==========================================
+// LIGHTING
 
 scene.add(
 
@@ -130,21 +117,24 @@ scene.add(
 scene.add(
 
     new THREE.HemisphereLight(
-        0xb7dcff,
-        0x52613b,
-        1.5
+        0xb7dcff, 0x52613b, 1.5
     )
 
 );
 
 const sun = new THREE.DirectionalLight(
-    0xffeed2,
-    3
+    0xffeed2, 3
 );
 
 sun.position.set(
-    250, 350, 150
+    -100, 350, 150
 );
+
+sun.target.position.set(
+    -180, 0, 0
+);
+
+scene.add(sun.target);
 
 sun.castShadow = true;
 
@@ -152,28 +142,27 @@ sun.shadow.mapSize.set(
     2048, 2048
 );
 
-sun.shadow.camera.left = -250;
-sun.shadow.camera.right = 250;
+sun.shadow.camera.left = -350;
 
-sun.shadow.camera.top = 250;
-sun.shadow.camera.bottom = -250;
+sun.shadow.camera.right = 350;
+
+sun.shadow.camera.top = 350;
+
+sun.shadow.camera.bottom = -350;
 
 sun.shadow.camera.near = 1;
+
 sun.shadow.camera.far = 1000;
 
 sun.shadow.normalBias = 0.3;
 
 scene.add(sun);
 
-// ==========================================
-// 06. ENVIRONMENT
-// ==========================================
+// ENVIRONMENT
 
 createEnvironment(scene);
 
-// ==========================================
-// 07. ROCK PARAMETERS
-// ==========================================
+// ROCK
 
 const segments = 256;
 
@@ -210,19 +199,15 @@ function getRadius(t) {
 
             const end = profile[i];
 
-            const factor =
-
-                (t - start[0]) /
-
-                (end[0] - start[0]);
-
             return THREE.MathUtils.lerp(
 
                 start[1],
 
                 end[1],
 
-                factor
+                (t - start[0]) /
+
+                (end[0] - start[0])
 
             );
         }
@@ -230,10 +215,6 @@ function getRadius(t) {
 
     return 0.70;
 }
-
-// ==========================================
-// 08. ROCK GEOMETRY
-// ==========================================
 
 for (let y = 0; y <= layers; y++) {
 
@@ -245,9 +226,7 @@ for (let y = 0; y <= layers; y++) {
 
         const angle =
 
-            i / segments *
-
-            Math.PI * 2;
+            i / segments * Math.PI * 2;
 
         const formation =
 
@@ -280,30 +259,30 @@ for (let y = 0; y <= layers; y++) {
             + Math.cos(t * 3) * 5;
 
         positions.push(
-            x,
-            t * 180,
-            z
+
+            x, t * 180, z
+
         );
 
         uvs.push(
-            i / segments,
-            t
+
+            i / segments, t
+
         );
 
         const grain =
 
-            Math.sin(
-                angle * 55 + t * 120
-            ) * 0.035;
+            Math.sin(angle * 55 + t * 120)
+
+            * 0.035;
 
         const stain =
 
-            Math.sin(
-                angle * 12 + t * 14
-            ) * 0.065;
+            Math.sin(angle * 12 + t * 14)
+
+            * 0.065;
 
         const base =
-
             0.38 + grain + stain;
 
         colors.push(
@@ -318,16 +297,11 @@ for (let y = 0; y <= layers; y++) {
     }
 }
 
-// ==========================================
-// 09. ROCK TRIANGLES
-// ==========================================
-
 for (let y = 0; y < layers; y++) {
 
     for (let i = 0; i < segments; i++) {
 
         const a =
-
             y * (segments + 1) + i;
 
         const b = a + 1;
@@ -343,9 +317,7 @@ for (let y = 0; y < layers; y++) {
     }
 }
 
-// ==========================================
-// 10. ROCK SUMMIT
-// ==========================================
+// Summit
 
 const center =
     positions.length / 3;
@@ -361,18 +333,12 @@ positions.push(
 );
 
 colors.push(
-    0.44,
-    0.38,
-    0.30
+    0.44, 0.38, 0.30
 );
 
-uvs.push(
-    0.5,
-    0.5
-);
+uvs.push(0.5, 0.5);
 
 const topStart =
-
     layers * (segments + 1);
 
 for (let i = 0; i < segments; i++) {
@@ -388,9 +354,7 @@ for (let i = 0; i < segments; i++) {
     );
 }
 
-// ==========================================
-// 11. ROCK SURFACE TEXTURE
-// ==========================================
+// ROCK TEXTURE
 
 const canvas =
     document.createElement('canvas');
@@ -410,16 +374,17 @@ for (let y = 0; y < 512; y++) {
     for (let x = 0; x < 512; x++) {
 
         const index =
-
             (y * 512 + x) * 4;
 
-        const noise = Math.sin(
+        const noise =
 
-            x * 0.091 +
+            Math.sin(
 
-            Math.sin(y * 0.018) * 5
+                x * 0.091 +
 
-        ) * 25;
+                Math.sin(y * 0.018) * 5
+
+            ) * 25;
 
         const value =
 
@@ -449,13 +414,9 @@ rockTexture.wrapS =
 rockTexture.wrapT =
     THREE.RepeatWrapping;
 
-rockTexture.repeat.set(
-    6, 4
-);
+rockTexture.repeat.set(6, 4);
 
-// ==========================================
-// 12. BUFFER GEOMETRY
-// ==========================================
+// GEOMETRY AND MATERIAL
 
 const geometry =
     new THREE.BufferGeometry();
@@ -494,10 +455,6 @@ geometry.setIndex(indices);
 
 geometry.computeVertexNormals();
 
-// ==========================================
-// 13. ROCK MATERIAL
-// ==========================================
-
 const material =
     new THREE.MeshStandardMaterial({
 
@@ -513,10 +470,11 @@ const material =
 
     });
 
-const rock = new THREE.Mesh(
-    geometry,
-    material
-);
+const rock =
+    new THREE.Mesh(
+        geometry,
+        material
+    );
 
 rock.name = 'Sigiriya Rock';
 
@@ -526,32 +484,32 @@ rock.receiveShadow = true;
 
 scene.add(rock);
 
-// ==========================================
-// 14. PLAYER SYSTEM
-// ==========================================
+// ROYAL GARDENS
 
-const player = createPlayer(
+const gardens =
+    createGardens(scene);
 
-    camera,
+// PLAYER
 
-    renderer,
+const player =
+    createPlayer(
 
-    controls,
+        camera,
 
-    scene
+        renderer,
 
-);
+        controls,
 
-// ==========================================
-// 15. NPC SYSTEM
-// ==========================================
+        scene
+
+    );
+
+// NPCS
 
 const npcSystem =
     createNPCSystem(scene);
 
-// ==========================================
-// 16. UPDATE HUD
-// ==========================================
+// HUD
 
 const versionLabel =
     document.querySelector('#hud span');
@@ -560,13 +518,11 @@ if (versionLabel) {
 
     versionLabel.textContent =
 
-        `Version 0.5 | NPCs: ${npcSystem.count}`;
+        'Version 0.6 | Royal Gardens';
 
 }
 
-// ==========================================
-// 17. GAME LOOP
-// ==========================================
+// GAME LOOP
 
 let previousTime =
     performance.now();
@@ -578,17 +534,19 @@ function animate() {
     const currentTime =
         performance.now();
 
-    const delta =
+    const delta = Math.min(
 
-        (currentTime - previousTime) / 1000;
+        (currentTime - previousTime) / 1000,
+
+        0.05
+
+    );
 
     previousTime = currentTime;
 
-    // Update autonomous NPCs
+    gardens.update(delta);
 
     npcSystem.update(delta);
-
-    // Update player and camera
 
     if (player.isActive()) {
 
@@ -608,9 +566,7 @@ function animate() {
 
 animate();
 
-// ==========================================
-// 18. RESPONSIVE WINDOW
-// ==========================================
+// RESPONSIVE
 
 window.addEventListener('resize', () => {
 
